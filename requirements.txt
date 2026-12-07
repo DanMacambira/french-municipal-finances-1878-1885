@@ -4,3 +4,4 @@ pyarrow>=14
 requests>=2.31
 beautifulsoup4>=4.12
 pillow>=10
+scipy>=1.18
