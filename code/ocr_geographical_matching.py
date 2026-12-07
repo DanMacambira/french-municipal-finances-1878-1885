@@ -52,7 +52,14 @@ def main():
     p.add_argument('--longitudinal', type=Path, default=EXP/'longitudinal_matching')
     p.add_argument('--mapping', type=Path, default=EXP/'historical_mapping'/'commune_year_reference.csv')
     p.add_argument('--output', type=Path, default=EXP/'geographical_matching')
+    p.add_argument('--include-reserved', action='store_true',
+                   help='Allow former holdout years after final evaluation')
     args = p.parse_args()
+    reserved_years = set() if args.include_reserved else {1881, 1885}
+    if args.include_reserved:
+        metadata = json.loads((args.longitudinal/'run_metadata.json').read_text(encoding='utf-8'))
+        if not {1881, 1885} <= set(metadata['target_years']):
+            raise ValueError('Run longitudinal matching with --include-reserved for both years first')
     panel = read_csv(args.longitudinal/'provisional_panel_v3.csv')
     audit = read_csv(args.longitudinal/'candidate_identity_audit.csv')
     mapping = read_csv(args.mapping)
@@ -117,7 +124,7 @@ def main():
             status = 'competing_or_existing_identity'
         elif current_fp[y,k[:2]] or any(source_owners[y,rid] or audit_source_counts[y,rid] != 1 for rid in ids(a)):
             status = 'occupied_or_ambiguous_source'
-        elif y in (1881,1885):
+        elif y in reserved_years:
             status = 'reserved_year'
         else:
             status = 'eligible_provisional_addition'
@@ -171,7 +178,8 @@ def main():
     (out/'run_metadata.json').write_text(json.dumps(dict(mapping=str(args.mapping),longitudinal=str(args.longitudinal),
         mapping_only=True,external_population_used=False,input_rows=len(panel),output_rows=len(result),
         statuses=dict(Counter(a['geographical_status'] for a in proposals)),
-        original_rows_preserved=True,reserved_years=[1881,1885]),indent=2)+'\n')
+        original_rows_preserved=True,reserved_years=sorted(reserved_years),
+        include_reserved=args.include_reserved),indent=2)+'\n')
     print(f'{len(panel)} -> {len(result)} provisional rows; {len(additions)} additions')
     print(dict(Counter(a['geographical_status'] for a in proposals)))
     print(out)
