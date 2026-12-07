@@ -57,9 +57,11 @@ def verify_images(task):
             raise ValueError(f'Image changed since mask preparation: {path}')
 
 
-def plan(root):
-    exp = root / EXP
-    directory = (exp / 'targeted_masks').resolve()
+def plan(root, directory=None):
+    exp = (root / EXP).resolve()
+    directory = (Path(directory) if directory is not None else exp / 'targeted_masks').resolve()
+    if exp not in directory.parents:
+        raise ValueError('Mask directory must be inside the experiment directory')
     records = read_json(directory / 'mask_manifest.json')
     if not isinstance(records, list) or not records:
         raise ValueError('Empty or invalid mask manifest')
@@ -110,8 +112,8 @@ def create_json(path, data):
         Path(name).unlink(missing_ok=True)
 
 
-def run(root, execute, limit):
-    tasks = plan(root)
+def run(root, execute, limit, directory=None):
+    tasks = plan(root, directory)
     pending = [t for t in tasks if not t['cached']]
     for t in tasks:
         print(t['key'], t['model'], 'cache hit' if t['cached'] else 'pending')
@@ -150,12 +152,13 @@ def run(root, execute, limit):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root', type=Path, default=Path.cwd())
+    p.add_argument('--mask-dir', type=Path, help='Use a separate prepared mask batch directory')
     p.add_argument('--execute', action='store_true', help='Authorize paid OCR after visual approval of all manifest masks')
     p.add_argument('--max-requests', type=int, default=3, help='Maximum new panel submissions in this run')
     args = p.parse_args()
     if args.max_requests < 0:
         p.error('--max-requests must be nonnegative')
-    run(args.root.resolve(), args.execute, args.max_requests)
+    run(args.root.resolve(), args.execute, args.max_requests, args.mask_dir)
 
 
 if __name__ == '__main__':
