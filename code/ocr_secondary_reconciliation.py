@@ -16,7 +16,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from ocr_longitudinal_matching_pilot import CORE, EXP, core, numeric, regime, read_csv, write_csv
+from ocr_common import CORE, EXP, core, numeric, regime, read_csv, write_csv
 from ocr_ordered_matching import key, items, panel_key, source_panel, canton_words
 from ocr_repeated_name_matching import name_words, name_candidates
 from ocr_structure_pilot_v2 import grid
@@ -136,7 +136,8 @@ def run(args):
         if pk is None: continue
         if pk in panels: raise ValueError(f'Duplicate targeted cache {pk}')
         panels.add(pk); rows.extend(parsed)
-    if not panels: raise ValueError('No targeted core-only secondary caches found')
+    if not panels and not getattr(args, 'allow_empty', False):
+        raise ValueError('No targeted core-only secondary caches found')
     candidates=[r for r in rows if r['parse_status']=='candidate']
     for a in candidates:
         y=int(a['year']); pk=panel_key(a); vals=core(a); fp=vals[:2]
@@ -203,7 +204,9 @@ def run(args):
         for rid in items(r,'source_row_ids'): owners[y,rid].add(cid)
     if any(len(v)>1 for v in owners.values()): raise ValueError('Shared source row')
     out=args.output; out.mkdir(parents=True,exist_ok=True)
-    fields=list(dict.fromkeys(k for r in rows for k in r))
+    fields=list(dict.fromkeys(k for r in rows for k in r)) or [
+        'year','pdf_page','side','panel','panel_id','source_row_id','raw_name',
+        'parse_status',*CORE,'mapped_cassini_id','secondary_status']
     def save(name, rr, f=None):
         f=f or fields
         write_csv(out/name,[{k:r.get(k,'') for k in f} for r in rr],f)
@@ -230,7 +233,7 @@ def run(args):
             primary_rows=q.get('combined_baseline_recovered_rows',''),geometry_rows=q.get('geometry_row_proposals',''),
             secondary_rows=len(rr),exact_primary_tuple=sum(r['primary_exact_tuple_count']>0 for r in rr),
             **{s:counts[s] for s in statuses}))
-    write_csv(out/'panel_summary.csv',panel_summary)
+    write_csv(out/'panel_summary.csv',panel_summary, None if panel_summary else ['year','pdf_page','side','panel','secondary_rows'])
     (out/'run_metadata.json').write_text(json.dumps(dict(mapping_only=True,external_population_used=False,
         input_rows=len(panel),output_rows=len(new),secondary_candidates=len(candidates),
         statuses=dict(Counter(a['secondary_status'] for a in candidates)),

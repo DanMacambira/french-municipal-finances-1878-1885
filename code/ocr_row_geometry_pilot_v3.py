@@ -319,13 +319,13 @@ def preview(gray,record,rows,meta,path):
     if not cv2.imwrite(str(path),canvas):raise OSError(f'Cannot write {path}')
 
 
-def main():
+def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=Path.cwd())
     parser.add_argument('--year',type=int,required=True)
     parser.add_argument('--geometry',type=Path,help='Explicit column_geometry.json, for isolated tests')
     parser.add_argument('--out',type=Path)
-    args=parser.parse_args()
+    args=parser.parse_args(argv)
     base=args.root.resolve()/'derived/situation_financiere/experiment_ocr_v3'
     manifest=(args.geometry or base/'column_geometry_v2'/str(args.year)/'column_geometry.json').resolve()
     out=(args.out or base/'row_geometry_v3'/str(args.year)).resolve()

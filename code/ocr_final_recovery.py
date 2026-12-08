@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import cv2
 
-from ocr_longitudinal_matching_pilot import CORE, core, regime, read_csv, write_csv
+from ocr_common import CORE, core, regime, read_csv, write_csv
 from ocr_ordered_matching import key, items, panel_key, source_panel
 from ocr_targeted_masks import BASE, EXP, digest, read_records, prepare_panel
 from ocr_targeted_execute import run as execute_masks, plan as preflight_masks
@@ -119,8 +119,9 @@ def input_paths(exp):
         base_panel=exp/'repeated_name_matching/provisional_panel_v3.csv')
 
 
-def audit(root):
-    exp = root / EXP
+def audit(root, *, exp=None, cache_dir=None):
+    exp = Path(exp) if exp is not None else root / EXP
+    cache_dir = Path(cache_dir) if cache_dir is not None else exp / "masked_cache"
     paths = input_paths(exp)
     panel = indexed(read_csv(paths['panel']),key,'latest panel key')
     roster = indexed(read_csv(paths['mapping']),key,'historical roster key')
@@ -191,7 +192,7 @@ def audit(root):
         if r['panel_id']:
             by_panel[r['panel_id']][r['flag']].add(key(r))
     cache_counts={}
-    for p in sorted((exp/'masked_cache').glob('*.json')):
+    for p in sorted(cache_dir.glob('*.json')):
         data=json.loads(p.read_text(encoding='utf-8'))
         if data.get('mask_scope')=='core_only':
             pk,rows=parse_cache(p)
@@ -233,11 +234,17 @@ def audit(root):
         shift_chains=len(chains),status_counts=dict(Counter(r['status'] for r in rows)))
 
 
-def prepare(root,batch,limit):
-    exp=root/EXP
+def prepare(root,batch,limit, *, exp=None, cache_dir=None, geometry_exp=None, strategy='errors'):
+    exp=Path(exp) if exp is not None else root/EXP
+    cache_dir=Path(cache_dir) if cache_dir is not None else exp/'masked_cache'
+    geometry_exp=Path(geometry_exp) if geometry_exp is not None else exp
     if (batch/'mask_manifest.json').exists():
         raise ValueError('Batch already prepared. Use --execute or choose a new --batch.')
-    rows,details,chains,summary=audit(root)
+    rows,details,chains,summary=audit(root, exp=exp, cache_dir=cache_dir)
+    if strategy == 'gaps':
+        rows = sorted(rows, key=lambda r: (-r['geometry_count_gap'],r['panel_id']))
+        for rank, row in enumerate(rows,1): row['rank']=rank
+    elif strategy != 'errors': raise ValueError('Unknown secondary strategy')
     batch.mkdir(parents=True,exist_ok=True)
     write_csv(batch/'panel_error_audit.csv',rows)
     write_csv(batch/'record_flags.csv',details,['year','cassini_id','panel_id','flag','evidence'])
@@ -246,6 +253,7 @@ def prepare(root,batch,limit):
     records=[]; failures=[]
     for q in rows:
         if q['status']!='eligible_for_mask_review' or len(records)>=limit: continue
+        if strategy == 'gaps' and q['geometry_count_gap'] <= 0: continue
         y=q['year']; pid=q['panel_id']; prefix=f'p{q["pdf_page"]:04d}_{q["side"]}_{q["panel"]}'
         try:
             allowed=(root/BASE/'table_panels'/str(y)/'accepted').resolve()
@@ -255,8 +263,8 @@ def prepare(root,batch,limit):
             known=json.loads(q['source_images'])
             if source.parent!=allowed or (known and source not in {(root/s).resolve() for s in known}):
                 raise ValueError('Accepted image disagrees with source manifest')
-            g=read_records(exp/'column_geometry_v2'/str(y)/'column_geometry.json')[source.stem]
-            r=read_records(exp/'row_geometry_v3'/str(y)/'row_geometry.json')[source.stem]
+            g=read_records(geometry_exp/'column_geometry_v2'/str(y)/'column_geometry.json')[source.stem]
+            r=read_records(geometry_exp/'row_geometry_v3'/str(y)/'row_geometry.json')[source.stem]
             record=prepare_panel(source,g,r,pid,batch,.006)
             record['source_image']=str(source.relative_to(root))
             records.append(record)
@@ -268,20 +276,21 @@ def prepare(root,batch,limit):
     (batch/'mask_manifest.json').write_text(json.dumps(records,indent=2,ensure_ascii=False)+'\n')
     summary.update(prepared_masks=len(records),mask_preparation_failures=len(failures),ocr_requests=0,
         input_hashes={k:digest(p) for k,p in input_paths(exp).items()},
-        existing_cache_hashes={p.name:digest(p) for p in sorted((exp/'masked_cache').glob('*.json'))})
+        existing_cache_hashes={p.name:digest(p) for p in sorted(cache_dir.glob('*.json'))}, strategy=strategy)
     (batch/'audit_metadata.json').write_text(json.dumps(summary,indent=2)+'\n')
     print(json.dumps({k:v for k,v in summary.items() if k!='input_hashes'},indent=2))
     print('No OCR requests. Review all prepared masks/overlays before --execute.',batch)
 
 
-def finish(root,batch,execute,limit):
-    exp=root/EXP
+def finish(root,batch,execute,limit, *, exp=None, cache_dir=None):
+    exp=Path(exp) if exp is not None else root/EXP
+    cache_dir=Path(cache_dir) if cache_dir is not None else exp/'masked_cache' 
     meta=json.loads((batch/'audit_metadata.json').read_text())
     current_hashes={k:digest(p) for k,p in input_paths(exp).items()}
     if meta['input_hashes']!=current_hashes:
         raise ValueError('Audit inputs changed since preparation. Prepare a new batch.')
     for name, sha in meta['existing_cache_hashes'].items():
-        path=exp/'masked_cache'/name
+        path=cache_dir/name
         if not path.is_file() or digest(path)!=sha:
             raise ValueError(f'Prior OCR cache changed since preparation: {path}')
     records=json.loads((batch/'mask_manifest.json').read_text())
@@ -298,7 +307,7 @@ def finish(root,batch,execute,limit):
         mapping=exp/'historical_mapping/commune_year_reference.csv',
         longitudinal=exp/'longitudinal_matching_recovered_pages',
         ordered=exp/'ordered_matching_recovered_pages',queue=exp/'targeted_review/panel_review_queue.csv',
-        cache=exp/'masked_cache',output=out)
+        cache=cache_dir,output=out)
     # Reconcile ALL cached second passes together against the frozen pre-secondary
     # panel. Old secondary additions may be withheld if a new competing row
     # appears. Never overwrite the previous checkpoint; report every delta.

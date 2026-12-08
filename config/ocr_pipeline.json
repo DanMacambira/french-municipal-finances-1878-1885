@@ -1,0 +1,14 @@
+{
+  "department": "62",
+  "years": [1878, 1879, 1880, 1881, 1882, 1883, 1884, 1885],
+  "dpi": 200,
+  "ocr_model": "mistral-ocr-4-1",
+  "reference_directory": "../shared_data/commune_canton_maps",
+  "page_ranges": "schema/situation_financiere/page_ranges.json",
+  "column_mappings": "schema/situation_financiere/column_mappings.json",
+  "raw_pdf_directory": "raw_data/situation_financiere_communes",
+  "legacy_candidates": "derived/situation_financiere/output/situation_financiere_commune_year_candidates.csv",
+  "legacy_seed": "derived/situation_financiere/econometric_export_v2/provisional_panel.csv",
+  "secondary_batch_limit": 8,
+  "segmentation_workers": 4
+}

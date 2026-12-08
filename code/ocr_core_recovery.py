@@ -54,8 +54,7 @@ def proposal(row):
             'cells_json': row['cells_json']}
 
 
-def panel_key(row):
-    return (int(row['year']), int(row['pdf_page']), row['side'], row['panel'])
+from ocr_common import panel_key
 
 
 def manifest_key(row):

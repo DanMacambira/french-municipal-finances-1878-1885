@@ -13,7 +13,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from ocr_longitudinal_matching_pilot import CORE, EXP, core, read_csv, write_csv, regime
+from ocr_common import CORE, EXP, core, read_csv, write_csv, regime
 from ocr_ordered_matching import canton_ids, canton_words, words, source_panel, panel_key, key, items
 
 

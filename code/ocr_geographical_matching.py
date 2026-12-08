@@ -12,7 +12,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from ocr_longitudinal_matching_pilot import CORE, EXP, core, normalize_canton, read_csv, write_csv
+from ocr_common import CORE, EXP, core, normalize_canton, read_csv, write_csv
 
 
 def one_edit(a, b):
@@ -47,14 +47,14 @@ def ids(r):
     return set(json.loads(r.get('source_row_ids', '') or '[]'))
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--longitudinal', type=Path, default=EXP/'longitudinal_matching')
     p.add_argument('--mapping', type=Path, default=EXP/'historical_mapping'/'commune_year_reference.csv')
     p.add_argument('--output', type=Path, default=EXP/'geographical_matching')
     p.add_argument('--include-reserved', action='store_true',
                    help='Allow former holdout years after final evaluation')
-    args = p.parse_args()
+    args = p.parse_args(argv)
     reserved_years = set() if args.include_reserved else {1881, 1885}
     if args.include_reserved:
         metadata = json.loads((args.longitudinal/'run_metadata.json').read_text(encoding='utf-8'))
@@ -69,8 +69,8 @@ def main():
         raise ValueError('Duplicate commune-year key in panel or mapping')
     if set(y for y, _ in pindex) != set(y for y, _ in roster):
         raise ValueError('Panel and mapping cover different years')
-    if set(r['dep'] for r in mapping) != {'62'}:
-        raise ValueError('Expected Pas-de-Calais geographical mapping')
+    if len({r['dep'] for r in mapping}) != 1 or not all(r['dep'] for r in mapping):
+        raise ValueError('Expected one nonempty department in geographical mapping')
     if args.output.resolve() == args.longitudinal.resolve():
         raise ValueError('Use a separate output directory')
     canton_names = defaultdict(lambda: defaultdict(set))

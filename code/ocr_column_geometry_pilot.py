@@ -205,14 +205,14 @@ def overlay(gray,seed_y,seed,paths,samples,status):
     return out
 
 
-def main():
+def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--root',type=Path,default=Path.cwd())
     ap.add_argument('--year',type=int,default=1882)
     ap.add_argument('--dpi',type=int,default=200)
     ap.add_argument('--images',type=Path,nargs='+',help='Explicit test images; not certified production inputs')
     ap.add_argument('--out',type=Path)
-    args=ap.parse_args()
+    args=ap.parse_args(argv)
     root=args.root.resolve()
     out=(args.out or root/'derived/situation_financiere/experiment_ocr_v3/column_geometry'/str(args.year)).resolve()
     protected=(root/'derived/situation_financiere/table_panels').resolve()

@@ -43,17 +43,10 @@ def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def load_csv(path):
-    with path.open(newline='', encoding='utf-8-sig') as f:
-        return list(csv.DictReader(f))
+from ocr_common import read_csv as load_csv
 
 
-def save_csv(path, rows, fields):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+from ocr_common import write_csv as save_csv
 
 
 def keyed(rows, field):
@@ -146,9 +139,10 @@ def cross_pass_links(base, mask):
     return links, order_ok
 
 
-def run(root, year):
+def run(root, year, *, exp=None, masked_cache=None, exclude_core_only=False):
     base = root / 'derived/situation_financiere'
-    exp = base / 'experiment_ocr_v3'
+    exp = Path(exp) if exp is not None else base / 'experiment_ocr_v3'
+    masked_cache = Path(masked_cache) if masked_cache is not None else exp / 'masked_cache'
     cols = keyed(load_json(exp / 'column_geometry_v2' / str(year) / 'column_geometry.json'), 'panel')
     rowdir = exp / 'row_geometry_v3' / str(year)
     summaries = keyed(load_csv(rowdir / 'panel_summary.csv'), 'panel')
@@ -180,9 +174,15 @@ def run(root, year):
             flags.append('uncertain_geometry_rows')
         results = {}
         paths = {'baseline': base / 'ocr/mistral/segmented' / str(year) / f'{prefix}.json',
-                 'masked': exp / 'masked_cache' / f'{year}_{prefix}.json'}
+                 'masked': masked_cache / f'{year}_{prefix}.json'}
         for variant, path in paths.items():
-            status, data, error = parse_cache(path, variant, spec, image_hash)
+            # Targeted core-only caches belong exclusively to the late
+            # secondary stage. Do not feed them into the reference-building pass.
+            if (exclude_core_only and variant == 'masked' and path.is_file()
+                    and load_json(path).get('mask_scope') == 'core_only'):
+                status, data, error = 'missing_cache', {}, ''
+            else:
+                status, data, error = parse_cache(path, variant, spec, image_hash)
             results[variant] = (status, data, error)
             if status == 'parsed':
                 for name, items in data.items():

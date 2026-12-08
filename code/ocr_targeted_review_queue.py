@@ -14,26 +14,18 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-CORE = ('population', 'superficie_hectares', 'revenus_annuels_francs',
-        'valeur_centime_francs', 'centimes_total')
+from ocr_common import CORE
 PANEL_RE = re.compile(r'^p(\d+)_(left|right|single)_(col\d+)_(\d+)dpi$')
 SOURCE_RE = re.compile(r'^(\d{4})[-_]p(\d+)[-_](left|right|single)[-_](col\d+)')
 
 
-def read(path):
-    with path.open(encoding='utf-8-sig', newline='') as f:
-        return list(csv.DictReader(f))
+from ocr_common import read_csv as read
 
 
-def write(path, rows, fields):
-    with path.open('w', encoding='utf-8', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+from ocr_common import write_csv as write
 
 
-def js(v):
-    return json.dumps(v, ensure_ascii=False, sort_keys=True)
+from ocr_common import js
 
 
 def items(r, col):
@@ -47,8 +39,7 @@ def key(r, col='cassini_id'):
     return int(r['year']), str(r[col])
 
 
-def panel_key(r):
-    return int(r['year']), int(r['pdf_page']), r['side'], r['panel']
+from ocr_common import panel_key
 
 
 def manifest_key(r):

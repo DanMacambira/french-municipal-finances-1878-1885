@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -38,16 +37,10 @@ def write_json(path, obj):
     temp.replace(path)
 
 
-def digest(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+from ocr_common import digest
 
 
-def write_csv(path, rows, fields):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open('w', encoding='utf-8', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+from ocr_common import write_csv
 
 
 def dump(obj):

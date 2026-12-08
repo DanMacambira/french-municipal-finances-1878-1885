@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import os
 import re 
@@ -22,8 +21,7 @@ from pathlib import Path
 MARKER = 'manual_visual_approval_core:'
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from ocr_common import digest
 
 
 def atomic_bytes(path, data, *, replace=False):

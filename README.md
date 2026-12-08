@@ -9,6 +9,15 @@ Source: *Situation financière des communes*, Bibliothèque nationale de France 
 Original collection: https://gallica.bnf.fr/ark:/12148/cb412872434/date
 Gallica reuse terms: https://gallica.bnf.fr/accueil/fr/html/conditions-dutilisation-de-gallica
 
+## Current workflow: frozen OCR v3
+
+Use the single entry point `code/ocr_pipeline.py` with `config/ocr_pipeline.json`.
+See [the v3 pipeline guide](docs/ocr_pipeline_v3.md) for the offline replay,
+new-department workflow, cache protections, secondary OCR and regression checks.
+The original extraction instructions below are retained for historical diagnosis
+and specialist tools; do not run them instead of the v3 entry point to reproduce
+the final panel.
+
 ## Repository policy
 
 - Original national PDFs live in `raw_data/situation_financiere_communes/`, which is gitignored.

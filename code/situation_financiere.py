@@ -282,7 +282,7 @@ def ocr(args) -> None:
             invalid = [p for p in args.pages if p < start or p > end]
             if invalid:
                 raise ValueError(f"{year}: requested page(s) {invalid} lie outside the "
-                                 f"confirmed {start}-{end} Pas-de-Calais range")
+                                 f"confirmed {start}-{end} departmental range")
             requested = sorted(set(args.pages))
         else:
             end = min(end, start + args.max_pages - 1) if args.max_pages else end
@@ -636,7 +636,7 @@ def export_frame(df: pd.DataFrame, path: Path) -> None:
 def build(args) -> None:
     dpi = getattr(args, "dpi", 200)
     raw, communes, inventory, page_audit = parse_cache(args.years, dpi=dpi)
-    output = DERIVED / "output"
+    output = Path(getattr(args, "output", None) or DERIVED / "output")
     if not page_audit.empty:
         export_frame(page_audit, output / "situation_financiere_page_audit.parquet")
     if raw.empty:

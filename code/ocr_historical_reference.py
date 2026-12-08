@@ -16,14 +16,13 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_DIR = ROOT.parent / 'shared_data' / 'commune_canton_maps'
 OUTPUT_DIR = ROOT / 'derived/situation_financiere/experiment_ocr_v3/historical_mapping'
-YEARS = tuple(range(1878, 1886))
 SOURCE_COLUMNS = [
     'cassini', 'insee', 'com_name', 'com_name_prop', 'dep', 'dep_name_prop',
     'depar', 'ar_name_prop', 'deppct', 'pct_name', 'pct_name_prop', 'pct_type',
 ]
 KEY = ['year', 'cassini_id']
-CORE = ['population', 'superficie_hectares', 'revenus_annuels_francs',
-        'valeur_centime_francs', 'centimes_total']
+from ocr_common import CORE as CORE_FIELDS, YEARS
+CORE = list(CORE_FIELDS)
 
 
 def as_integer(series, name):
@@ -109,14 +108,14 @@ def audit_panel(panel_path, roster, directory):
     print(summary.to_string(index=False))
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference-dir', type=Path, default=REFERENCE_DIR)
     parser.add_argument('--output-dir', type=Path, default=OUTPUT_DIR)
     parser.add_argument('--department', default='62')
     parser.add_argument('--year', type=int, nargs='+', default=YEARS)
     parser.add_argument('--panel', type=Path, help='Optional BNF panel CSV (read-only)')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     years = sorted(set(args.year))
     department = args.department.strip().upper().zfill(2)
     print(f'Reading geographical mapping from {args.reference_dir.resolve()}')

@@ -200,13 +200,13 @@ def draw_review(gray, record):
     return out
 
 
-def main():
+def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=Path.cwd())
     parser.add_argument("--year",type=int,default=1882)
     parser.add_argument("--baseline",type=Path,help="v1 column_geometry.json")
     parser.add_argument("--out",type=Path)
-    args=parser.parse_args()
+    args=parser.parse_args(argv)
     base=args.root.resolve()/"derived/situation_financiere/experiment_ocr_v3"
     baseline=(args.baseline or base/"column_geometry"/str(args.year)/"column_geometry.json").resolve()
     out=(args.out or base/"column_geometry_v2"/str(args.year)).resolve()

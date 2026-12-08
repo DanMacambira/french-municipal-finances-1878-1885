@@ -12,7 +12,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from ocr_longitudinal_matching_pilot import CORE, EXP, core, normalize_canton, read_csv, write_csv
+from ocr_common import CORE, EXP, core, normalize_canton, read_csv, write_csv
 from ocr_geographical_matching import one_edit
 
 
@@ -95,17 +95,16 @@ def source_panel(s):
     return (int(m[1]), int(m[2]), m[3], m[4]) if m else None
 
 
-def panel_key(r):
-    return int(r['year']), int(r['pdf_page']), r['side'], r['panel']
+from ocr_common import panel_key
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--longitudinal', type=Path, default=EXP/'longitudinal_matching_full')
     p.add_argument('--geographical', type=Path, default=EXP/'geographical_matching_full')
     p.add_argument('--mapping', type=Path, default=EXP/'historical_mapping'/'commune_year_reference.csv')
     p.add_argument('--output', type=Path, default=EXP/'ordered_matching')
-    args = p.parse_args()
+    args = p.parse_args(argv)
     if args.output.resolve() in {args.longitudinal.resolve(), args.geographical.resolve()}:
         raise ValueError('Use a new output directory')
     panel = read_csv(args.geographical/'provisional_panel_v3.csv')
@@ -118,8 +117,8 @@ def main():
         raise ValueError('Duplicate commune-year keys')
     if set(y for y, _ in old) != set(y for y, _ in roster):
         raise ValueError('Panel and mapping cover different years')
-    if set(r['dep'] for r in mapping) != {'62'}:
-        raise ValueError('Expected Pas-de-Calais reference')
+    if len({r['dep'] for r in mapping}) != 1 or not all(r['dep'] for r in mapping):
+        raise ValueError('Expected one nonempty department in reference')
 
     bad_keys = {key(r, col) for r in conflicts
                 for col in ('original_cassini_id', 'proposed_cassini_id')}

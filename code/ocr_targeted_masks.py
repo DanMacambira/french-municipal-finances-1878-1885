@@ -11,19 +11,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-BASE = Path('derived/situation_financiere')
-EXP = BASE / 'experiment_ocr_v3'
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from ocr_common import BASE, EXP, digest
 
 
 def load_json(path):

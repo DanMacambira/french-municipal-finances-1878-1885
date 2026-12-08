@@ -8,7 +8,6 @@ fixed years or panel IDs. Never overwrites primary or secondary caches.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -16,13 +15,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = Path('derived/situation_financiere')
-EXP = BASE / 'experiment_ocr_v3'
+from ocr_common import BASE, EXP, digest
 KEY = re.compile(r'(\d{4})_(p(\d{4})_(left|right|single)_(col[12]))\Z')
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def read_json(path):
